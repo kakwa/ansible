@@ -1,0 +1,14 @@
+# T480s + ThinkPad Thunderbolt 3 Dock (40AN), two ViewSonic VP2768s.
+# Both panels run at native 2560x1440. The dock gives the GPU a 2-lane
+# HBR2 link, so with the left panel at 60 Hz the right one tops out at
+# 40 Hz at native resolution (the driver drops to 6 bpc to fit).
+profile "t480s-tb3-dock" {
+    output "ViewSonic Corporation VP2768 Series UY5172700208" mode 2560x1440@60Hz position 0,0
+    output "ViewSonic Corporation VP2768 Series UY5172700397" mode --custom 2560x1440@40Hz position 2560,0
+}
+
+# Previous/alternate setup, kept for when DP-3 is connected.
+profile "swapped" {
+    output DP-3 mode 2048x1152 position 0,0
+    output DP-4 mode 2560x1440 position 2048,0
+}

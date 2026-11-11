@@ -17,6 +17,14 @@
       - i3status
       - gdm3
 
+- name: Ensures /usr/share/backgrounds dir exists
+  file:
+    path: "/usr/share/backgrounds"
+    mode: 0755
+    owner: root
+    group: root
+    state: directory
+
 - name: Install Wallpaper
   copy:
     src: kwp.jpg
@@ -77,6 +85,55 @@
   copy:
     src: 50-swayidle.conf
     dest: /etc/sway/config.d/50-swayidle.conf
+    mode: 0644
+    owner: root
+    group: root
+
+- name: Detect connected Sway outputs
+  detect_screens:
+  become: false
+
+# 60-sway-outputs.conf is specific to the two ViewSonic VP2768 monitors
+# connected through the ThinkPad Thunderbolt dock (DP-4 and DP-5).
+- name: Install Sway outputs configuration
+  copy:
+    src: 60-sway-outputs.conf
+    dest: /etc/sway/config.d/60-sway-outputs.conf
+    mode: 0644
+    owner: root
+    group: root
+  when: ansible_facts.sway_screens.externals | length > 0
+
+- name: ensures /etc/kanshi/ dir exists
+  file:
+    path: "/etc/kanshi/"
+    mode: 0755
+    owner: root
+    group: root
+    state: directory
+
+- name: Install kanshi configuration (monkeyshoulder dock setup)
+  copy:
+    src: kanshi-config.monkeyshoulder
+    dest: /etc/kanshi/config
+    mode: 0644
+    owner: root
+    group: root
+  when: ansible_facts.hostname == 'monkeyshoulder'
+
+- name: Install kanshi configuration (generic layout)
+  ansible.builtin.template:
+    src: templates/kanshi-config.default.j2
+    dest: /etc/kanshi/config
+    mode: 0644
+    owner: root
+    group: root
+  when: ansible_facts.hostname != 'monkeyshoulder'
+
+- name: Install Sway kanshi configuration
+  copy:
+    src: 70-kanshi.conf
+    dest: /etc/sway/config.d/70-kanshi.conf
     mode: 0644
     owner: root
     group: root

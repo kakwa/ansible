@@ -5,7 +5,6 @@
       - android-file-transfer
       - grimshot
       - flameshot
-      - firefox
       - libreoffice
       - mpv
       - inkscape
@@ -35,9 +34,22 @@
       - ncal
     state: present
     update_cache: true
-- name: Install Astocad if possible
+- name: Check firefox availability
+  ansible.builtin.command: apt-cache show firefox
+  register: firefox_check
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Install firefox (preferred)
   apt:
-    name: astocad
+    name: firefox
     state: present
-  ignore_errors: yes
+  when: firefox_check.rc == 0
+
+- name: Install firefox-esr (fallback)
+  apt:
+    name: firefox-esr
+    state: present
+  when: firefox_check.rc != 0
 
