@@ -7,6 +7,7 @@
     - repos
     - repos-desktop
     - misc-base
+    - unattended-upgrades
     - misc-desktop
     - git
     - users

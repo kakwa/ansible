@@ -1,0 +1,13 @@
+# Managed by Ansible (role: unattended-upgrades)
+#
+# Debian unstable (sid) has no -security or -updates suites: security fixes are
+# uploaded to unstable directly. The packaged default origins use
+# ${distro_codename}, which on a sid system resolves to the testing codename
+# (e.g. forky) and therefore never matches the sid repository. Replace the
+# defaults with an explicit sid match.
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+{% for origin in unattended_upgrades_sid_origins %}
+        "{{ origin }}";
+{% endfor %}
+};

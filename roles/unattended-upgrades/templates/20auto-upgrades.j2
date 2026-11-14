@@ -1,0 +1,3 @@
+# Managed by Ansible (role: unattended-upgrades)
+APT::Periodic::Update-Package-Lists "{{ unattended_upgrades_update_package_lists }}";
+APT::Periodic::Unattended-Upgrade "{{ unattended_upgrades_unattended_upgrade }}";

@@ -1,0 +1,16 @@
+---
+# Whether the periodic apt/unattended-upgrade jobs should run.
+unattended_upgrades_enabled: true
+
+# APT::Periodic settings written to /etc/apt/apt.conf.d/20auto-upgrades.
+unattended_upgrades_update_package_lists: "1"
+unattended_upgrades_unattended_upgrade: "1"
+
+# Debian unstable has no -security or -updates suites: security fixes are
+# uploaded to unstable directly. When sid is detected, replace the packaged
+# default origins (which use ${distro_codename}) with an explicit sid match.
+unattended_upgrades_sid_origins:
+  - "origin=Debian,codename=sid,label=Debian"
+
+# Set to true/false to override the /etc/debian_version based autodetection.
+unattended_upgrades_is_sid: null
