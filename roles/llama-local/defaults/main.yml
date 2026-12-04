@@ -1,0 +1,102 @@
+---
+# llama.cpp server (llama-server) defaults
+#
+# Target host profile: Debian sid laptop, Intel i7-8550U (4C/8T, AVX2/FMA),
+# 16 GiB RAM, no discrete GPU. Small models (sub-1B to ~7B) run on the CPU
+# backend. A GPU backend (ROCm / Vulkan) is also supported for bigger models
+# on other hosts. The `repos` role must run first (misc-pkg provides
+# llama.cpp and llama.cpp-services).
+#
+# llama.cpp >= 1.0 uses the libggml1 ABI; libggml0 backends live in
+# ggml/backends0 and are invisible to the new runtime, so the role removes them.
+
+# Backend: "cpu" (default, built into the llama.cpp package), "rocm"
+# (libggml1-backend-hip) or "vulkan" (libggml1-backend-vulkan).
+# Drives LLAMA_ARG_DEVICE (none / ROCm0 / Vulkan0) and package selection.
+llama_server_backend: cpu
+
+# ---------------------------------------------------------------------------
+# Model choice (catalog lives in vars/models.yml)
+# ---------------------------------------------------------------------------
+#
+# llama_server_model:  key into llama_server_models (the choice you make here)
+# llama_server_quant:  key into llama_server_models[llama_server_model].quants
+#
+# The llama_server_models catalog (per-model repo, revision, alias, ctx and
+# per-quant file/bytes/sha256, plus an optional mmproj for vision models) is in
+# vars/models.yml.
+
+llama_server_model: qwen3-4b
+llama_server_quant: Q4_K_M
+
+llama_server_model_dir: /var/lib/llama-server/models
+llama_server_hf_endpoint: "https://huggingface.co"
+# llama_server_hf_token: ""  # set for gated repos only
+
+# ---------------------------------------------------------------------------
+# Runtime tuning (written to /etc/default/llama-server)
+# ---------------------------------------------------------------------------
+
+# Download the vision projector (mmproj) of the selected model. Only models
+# that ship one (see `mmproj` in vars/models.yml) support this.
+llama_server_vision: false
+# Offload the vision projector to the GPU (GPU backends only).
+llama_server_mmproj_offload: false
+# Draft-MTP speculative decoding. Only models whose GGUF ships an MTP draft
+# (Qwen3.8-27B UD) support this.
+llama_server_mtp: false
+llama_server_spec_n_max: 3
+llama_server_n_gpu_layers: 0        # cpu backend: everything stays in RAM
+llama_server_kv_type: q8_0
+llama_server_flash_attn: "on"       # on | off | auto (works with quantized KV on CPU)
+llama_server_n_parallel: 1
+llama_server_batch_size: 2048
+llama_server_ubatch_size: 512
+# Generation threads. Physical core count is the sweet spot for small-model
+# CPU inference (8 hyperthreads here, 4 physical cores).
+llama_server_threads: 4
+# Where llama-server binds. With no TLS proxy in front this is the
+# address:port clients (and the health probe) talk to directly.
+llama_server_listen_host: 127.0.0.1
+llama_server_listen_port: 24280
+llama_server_endpoint_metrics: true
+
+# ---------------------------------------------------------------------------
+# Thinking / reasoning controls
+# ---------------------------------------------------------------------------
+#
+# llama.cpp has no "number of reasoning rounds" setting. The hard lever is
+# reasoning_budget: a token cap applied to each <think>...</think> block.
+# reasoning_effort is only a hint rendered into the Jinja chat template; the
+# Qwen3.8 template accepts low / medium / xhigh (default), not "minimal".
+# budget_message is forced just before the closing tag when the cap is hit,
+# to steer the model into answering instead of spinning further.
+#
+# For a true zero-thinking server use reasoning: off (or budget: 0).
+llama_server_reasoning: auto                  # auto | on | off
+llama_server_reasoning_effort: low            # low | medium | xhigh
+llama_server_reasoning_budget: 4096           # tokens per think block; -1 = unlimited
+llama_server_reasoning_budget_message: >-
+  [...] -- Thinking Budget Reached. Give an anwser or execute NOW.
+  Do not start another thinking block.
+
+# Optional llama.cpp-level API key (LLAMA_ARG_API_KEY). Leave empty for
+# local-only use on loopback.
+# llama_server_api_key: ""
+
+# ---------------------------------------------------------------------------
+# systemd service
+# ---------------------------------------------------------------------------
+
+# Unit ships with the llama.cpp-services package. On GPU backends a drop-in
+# adds the device groups so the unprivileged user can open /dev/dri and
+# /dev/kfd; on the cpu backend no groups are needed.
+llama_server_service_user: _llama-server
+llama_server_service_groups:
+  - render
+  - video
+
+# Health probe retries/delay for the /health wait (probes the same
+# llama_server_listen_host:llama_server_listen_port the server binds).
+llama_server_health_retries: 60
+llama_server_health_delay: 5

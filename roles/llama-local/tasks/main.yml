@@ -1,0 +1,191 @@
+---
+# llama-server role tasks
+#
+# Order matters: packages -> service user/dirs -> models -> env + drop-in ->
+# in-flight guard -> flush handlers (restart) -> start -> health.
+
+- name: Load model catalog
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/vars/models.yml"
+
+- name: Fail on unknown llama_server_backend
+  ansible.builtin.assert:
+    that:
+      - llama_server_backend in ['cpu', 'rocm', 'vulkan']
+    fail_msg: >-
+      llama_server_backend must be "cpu", "rocm" or "vulkan"
+      (got "{{ llama_server_backend }}").
+
+- name: Resolve GGML backend package, device name and package list
+  ansible.builtin.set_fact:
+    llama_server_backend_package: >-
+      {{ 'libggml1-backend-hip' if llama_server_backend == 'rocm'
+         else 'libggml1-backend-vulkan' if llama_server_backend == 'vulkan'
+         else '' }}
+    llama_server_backend_device: >-
+      {{ 'ROCm0' if llama_server_backend == 'rocm'
+         else 'Vulkan0' if llama_server_backend == 'vulkan'
+         else 'none' }}
+    llama_server_packages: >-
+      {{ ['llama.cpp', 'llama.cpp-services', 'curl', 'ca-certificates']
+         + ([llama_server_backend_package] if llama_server_backend != 'cpu' else [])
+         + (['rocm-smi'] if llama_server_backend == 'rocm' else []) }}
+    llama_server_obsolete_backend_packages:
+      - libggml0-backend-hip
+      - libggml0-backend-vulkan
+
+- name: Install llama.cpp packages
+  ansible.builtin.apt:
+    name: "{{ llama_server_packages }}"
+    state: present
+    update_cache: true
+    install_recommends: false
+
+# apt upgrade keeps the old backend installed, but llama.cpp 1.x only loads
+# backends from ggml/backends1, so the libggml0 package is silently unused.
+- name: Remove obsolete libggml0 backend packages
+  ansible.builtin.apt:
+    name: "{{ llama_server_obsolete_backend_packages }}"
+    state: absent
+
+- name: Stat llama-server systemd unit
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/lib/systemd/system/llama-server.service
+    - /lib/systemd/system/llama-server.service
+  register: ls_unit_stats
+
+- name: Verify backend device is visible to llama.cpp
+  ansible.builtin.command: llama-server --list-devices
+  register: ls_devices
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  when: llama_server_backend != 'cpu'
+
+- name: Fail if {{ llama_server_backend_device }} is not listed
+  ansible.builtin.assert:
+    that:
+      - (ls_devices.stdout | default('')) is search(llama_server_backend_device)
+    fail_msg: >-
+      llama-server does not see {{ llama_server_backend_device }}; check the
+      {{ llama_server_backend }} backend packages and GPU drivers.
+      Output was: {{ ls_devices.stdout | default('<no output>') }}
+  when: llama_server_backend != 'cpu'
+
+- name: Ensure llama-server service user exists
+  ansible.builtin.user:
+    name: "{{ llama_server_service_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Ensure model directory exists
+  ansible.builtin.file:
+    path: "{{ llama_server_model_dir }}"
+    state: directory
+    owner: "{{ llama_server_service_user }}"
+    group: "{{ llama_server_service_user }}"
+    mode: "0755"
+
+- name: Fail on unknown llama_server_model or llama_server_quant
+  ansible.builtin.assert:
+    that:
+      - llama_server_model in llama_server_models
+      - llama_server_quant in llama_server_models[llama_server_model].quants
+    fail_msg: >-
+      Unknown model/quant: llama_server_model="{{ llama_server_model }}"
+      (valid: {{ llama_server_models.keys() | join(', ') }}),
+      llama_server_quant="{{ llama_server_quant }}"
+      (valid for {{ llama_server_model | default('<unknown>') }}:
+      {{ llama_server_models.get(llama_server_model, {}).get('quants', {}).keys() | default('<none>') | join(', ') }}).
+
+- name: Fail if vision is enabled for a model without a projector
+  ansible.builtin.assert:
+    that:
+      - llama_server_models[llama_server_model].mmproj is defined
+    fail_msg: >-
+      llama_server_vision is true but {{ llama_server_model }} has no mmproj
+      entry. Models with vision: {{ llama_server_models | dict2items | selectattr('value.mmproj', 'defined') | map(attribute='key') | list | join(', ') }}.
+  when: llama_server_vision | bool
+
+- name: Resolve selected model, quant and vision projector specs
+  ansible.builtin.set_fact:
+    llama_server_model_spec: "{{ llama_server_models[llama_server_model] }}"
+    llama_server_quant_spec: "{{ llama_server_models[llama_server_model].quants[llama_server_quant] }}"
+    llama_server_model_files: >-
+      {{
+        [{ 'name': llama_server_models[llama_server_model].quants[llama_server_quant].file,
+           'sha256': llama_server_models[llama_server_model].quants[llama_server_quant].sha256,
+           'bytes': llama_server_models[llama_server_model].quants[llama_server_quant].bytes }]
+        + ([{ 'name': llama_server_models[llama_server_model].mmproj.file,
+              'sha256': llama_server_models[llama_server_model].mmproj.sha256,
+              'bytes': llama_server_models[llama_server_model].mmproj.bytes }]
+           if (llama_server_vision | bool
+               and llama_server_models[llama_server_model].mmproj is defined) else [])
+      }}
+
+- name: Ensure model files are present and SHA-256 verified
+  ansible.builtin.include_tasks: ensure_model_file.yml
+  loop: "{{ llama_server_model_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# ---------------------------------------------------------------------------
+# llama-server service configuration
+# ---------------------------------------------------------------------------
+
+- name: Ensure llama-server service user is in device groups
+  ansible.builtin.user:
+    name: "{{ llama_server_service_user }}"
+    groups: "{{ llama_server_service_groups }}"
+    append: true
+  when: llama_server_backend != 'cpu'
+
+- name: Deploy llama-server environment file
+  ansible.builtin.template:
+    src: llama-server.env.j2
+    dest: /etc/default/llama-server
+    mode: "0644"
+  notify: Restart llama-server
+
+- name: Ensure llama-server systemd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/llama-server.service.d
+    state: directory
+    mode: "0755"
+  when: llama_server_backend != 'cpu'
+
+- name: Deploy llama-server systemd drop-in for device groups
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/llama-server.service.d/override.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/llama-local)
+      [Service]
+      SupplementaryGroups={{ llama_server_service_groups | join(' ') }}
+  notify:
+    - Reload systemd
+    - Restart llama-server
+  when: llama_server_backend != 'cpu'
+
+- name: Flush handlers before starting llama-server
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start llama-server service
+  ansible.builtin.systemd:
+    name: llama-server
+    enabled: true
+    state: started
+
+- name: Wait for llama-server health endpoint
+  ansible.builtin.uri:
+    url: "http://{{ llama_server_listen_host }}:{{ llama_server_listen_port }}/health"
+    method: GET
+    status_code: 200
+  register: ls_health
+  retries: "{{ llama_server_health_retries }}"
+  delay: "{{ llama_server_health_delay }}"
+  until: ls_health.status == 200
+  changed_when: false

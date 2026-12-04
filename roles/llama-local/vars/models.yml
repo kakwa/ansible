@@ -1,0 +1,177 @@
+---
+# Model catalog (Hugging Face GGUF repos, checksum-pinned)
+#
+# Referenced by llama_server_model / llama_server_quant in defaults/main.yml
+# (the keys you pick) and resolved in tasks/main.yml. This file is
+# checksum-pinned reference data: edit here to add or change models.
+#
+# Each model entry: repo, revision (pinned to the commit the checksums below
+# were verified against), alias (LLAMA_ARG_ALIAS), label (env-file header
+# only), ctx (LLAMA_ARG_CTX_SIZE) and quants: {file, bytes, sha256}.
+# Vision models carry an optional `mmproj` (used when llama_server_vision
+# is true).
+
+llama_server_models:
+  # --- small models (CPU-friendly, this machine) -------------------------
+  qwen3-0.6b:
+    repo: unsloth/Qwen3-0.6B-GGUF
+    revision: "50968a4468ef4233ed78cd7c3de230dd1d61a56b"
+    alias: qwen3-0.6b
+    label: Qwen3-0.6B
+    ctx: 8192
+    quants:
+      Q4_K_S:
+        file: Qwen3-0.6B-Q4_K_S.gguf
+        bytes: 383270592
+        sha256: "3e5495288a45c7891d32afeb4e7a1ed58a9a22fab83f8903b561204a89aae363"
+      Q4_K_M:
+        file: Qwen3-0.6B-Q4_K_M.gguf
+        bytes: 396705472
+        sha256: "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      Q5_K_M:
+        file: Qwen3-0.6B-Q5_K_M.gguf
+        bytes: 444415680
+        sha256: "03c6e2127d155b89c21a512954010486b1e00e1a9eebdfad650d03b53ab4c74a"
+  qwen3-1.7b:
+    repo: unsloth/Qwen3-1.7B-GGUF
+    revision: "d7f544eead698dbd1f15126ef60b45a1e1933222"
+    alias: qwen3-1.7b
+    label: Qwen3-1.7B
+    ctx: 8192
+    quants:
+      Q4_K_S:
+        file: Qwen3-1.7B-Q4_K_S.gguf
+        bytes: 1060190784
+        sha256: "71eed840867db10f14b3332e3e0bf0a36b98b762c5b0bf9e091a3e00ecd21805"
+      Q4_K_M:
+        file: Qwen3-1.7B-Q4_K_M.gguf
+        bytes: 1107409472
+        sha256: "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+      Q5_K_M:
+        file: Qwen3-1.7B-Q5_K_M.gguf
+        bytes: 1257880128
+        sha256: "b0949de5b2e06cbed6aa96517f9bd8afb334584b6f95ee83479292ff4bdd8ed3"
+  qwen3-4b:
+    repo: unsloth/Qwen3-4B-GGUF
+    revision: "22c9fc8a8c7700b76a1789366280a6a5a1ad1120"
+    alias: qwen3-4b
+    label: Qwen3-4B
+    ctx: 8192
+    quants:
+      Q4_K_S:
+        file: Qwen3-4B-Q4_K_S.gguf
+        bytes: 2383310112
+        sha256: "78cea0ccfd5fd7af5761f7dfdeebd2ec8f04328be0f1e6f70e2213a6f1309bc9"
+      Q4_K_M:
+        file: Qwen3-4B-Q4_K_M.gguf
+        bytes: 2497281312
+        sha256: "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a"
+      Q5_K_M:
+        file: Qwen3-4B-Q5_K_M.gguf
+        bytes: 2889514272
+        sha256: "37edbd37f5b7a4d4e7a766400c57def1f790e809de03513b86bf11bb06979695"
+  llama-3.2-3b:
+    repo: unsloth/Llama-3.2-3B-Instruct-GGUF
+    revision: "e7d0997e49c9cb00d88b4c1a6a16aa894b0bbc31"
+    alias: llama-3.2-3b
+    label: Llama-3.2-3B-Instruct
+    ctx: 16384
+    quants:
+      Q4_K_S:
+        file: Llama-3.2-3B-Instruct-Q4_K_S.gguf
+        bytes: 1928200640
+        sha256: "0fbba6b2d3fb9d319e546e91f7f04c44ce8278f1c2a133ca6db1e76619256be1"
+      Q4_K_M:
+        file: Llama-3.2-3B-Instruct-Q4_K_M.gguf
+        bytes: 2019377600
+        sha256: "6c99cc00ae910f6a532a80022cb4bc1939094527a089c29294b841c0bd87f74d"
+      Q5_K_M:
+        file: Llama-3.2-3B-Instruct-Q5_K_M.gguf
+        bytes: 2322153920
+        sha256: "8d422c0d21ed241ed701e2a5d4a1d2b580b0d406ba8b3e09605ffe980f2836ed"
+  gemma-3-4b:
+    repo: unsloth/gemma-3-4b-it-GGUF
+    revision: "5a3566e716d80f709ed7b79817eaf7733d2a1fce"
+    alias: gemma-3-4b
+    label: Gemma-3-4B-it
+    ctx: 8192
+    quants:
+      Q4_K_S:
+        file: gemma-3-4b-it-Q4_K_S.gguf
+        bytes: 2377929856
+        sha256: "c0c953884b42761ae320c07258c41cd196c0ce7207cbc93a7a25eeca22802247"
+      Q4_K_M:
+        file: gemma-3-4b-it-Q4_K_M.gguf
+        bytes: 2489894016
+        sha256: "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19"
+      Q5_K_M:
+        file: gemma-3-4b-it-Q5_K_M.gguf
+        bytes: 2829698176
+        sha256: "974e5c2f13c321fc3258b6fbf2ce326a09d8ace511aa6846df1db62baf7df7d4"
+    # Vision projector; used when llama_server_vision is true.
+    mmproj:
+      file: mmproj-BF16.gguf
+      bytes: 851251328
+      sha256: "afb3947b2f87ddd0cd8c9371d5337a30bac1b56d279d2778837797c738b6e7cc"
+  phi-4-mini:
+    repo: unsloth/Phi-4-mini-instruct-GGUF
+    revision: "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80"
+    alias: phi-4-mini
+    label: Phi-4-mini-instruct
+    ctx: 8192
+    quants:
+      Q4_K_M:
+        file: Phi-4-mini-instruct-Q4_K_M.gguf
+        bytes: 2491874272
+        sha256: "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a"
+      Q5_K_M:
+        file: Phi-4-mini-instruct-Q5_K_M.gguf
+        bytes: 2848127968
+        sha256: "b5a981febb25f218762d52411f5a4af6aad8b3a203bb1004a576545350ad08e3"
+  mistral-7b:
+    repo: lmstudio-community/Mistral-7B-Instruct-v0.3-GGUF
+    revision: "29a785419661afc70b5cd91b5023a835b0092281"
+    alias: mistral-7b
+    label: Mistral-7B-Instruct-v0.3
+    ctx: 8192
+    quants:
+      Q4_K_M:
+        file: Mistral-7B-Instruct-v0.3-Q4_K_M.gguf
+        bytes: 4372812000
+        sha256: "1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6"
+      Q5_K_M:
+        file: Mistral-7B-Instruct-v0.3-Q5_K_M.gguf
+        bytes: 5136175328
+        sha256: "0374072546aaf1257d1e34610edb11b691730d8ef7d44b5629693a2dd8e8d472"
+  # --- large model (needs a GPU backend; kept for the 7900 XT host) ------
+  qwen3.8-27b:
+    repo: unsloth/Qwen3.8-27B-GGUF
+    revision: "4ca720788d1e01f1bff70c033e0d0028fd02e502"
+    alias: qwen3.8-27b
+    label: Qwen3.8-27B UD
+    ctx: 100000
+    quants:
+      Q3_K_XL:
+        file: Qwen3.8-27B-UD-Q3_K_XL.gguf
+        bytes: 13146393504
+        sha256: "8c2a45ff85e7674ca185ec8eb6cdeab0e617ed9d8018caed0b64380eb2a67a5e"
+      Q4_K_S:
+        file: Qwen3.8-27B-UD-Q4_K_S.gguf
+        bytes: 15358213024
+        sha256: "75bc9c8adba2842e72f0ab5201aaa07133c5010b566305c09187fcbdcd364017"
+      Q4_K_M:
+        file: Qwen3.8-27B-UD-Q4_K_M.gguf
+        bytes: 16464440224
+        sha256: "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482"
+      Q4_K_XL:
+        file: Qwen3.8-27B-UD-Q4_K_XL.gguf
+        bytes: 17559178144
+        sha256: "3f227079003add2511437e5b1e94812e363385225bf6a9b47b0054a72bc8b01e"
+      Q5_K_S:
+        file: Qwen3.8-27B-UD-Q5_K_S.gguf
+        bytes: 18665753504
+        sha256: "d8d62ffcf84d42658dd6ccf9782b4d0404700af78b26d750507510c7597b5bfe"
+    mmproj:
+      file: mmproj-BF16.gguf
+      bytes: 931146432
+      sha256: "83ee4f4f205fa514161778c41df1ea14144faa0f713510893b63c2395f5c2d53"
