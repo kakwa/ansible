@@ -33,6 +33,23 @@
     ls_model_actual_sha: >-
       {{ (ls_model_sha.stdout | default('') | split | list)[:1] | join | lower }}
 
+- name: Stat partial model file {{ item.name }}.part
+  ansible.builtin.stat:
+    path: "{{ llama_server_model_dir }}/{{ item.name }}.part"
+  register: ls_model_part_stat
+
+- name: Hash partial model file {{ item.name }}.part
+  ansible.builtin.command:
+    cmd: sha256sum "{{ llama_server_model_dir }}/{{ item.name }}.part"
+  register: ls_model_part_sha
+  changed_when: false
+  when: ls_model_part_stat.stat.exists
+
+- name: Record actual SHA-256 of {{ item.name }}.part (empty when not computed)
+  ansible.builtin.set_fact:
+    ls_model_part_actual_sha: >-
+      {{ (ls_model_part_sha.stdout | default('') | split | list)[:1] | join | lower }}
+
 - name: Remove corrupt model file {{ item.name }}
   ansible.builtin.file:
     path: "{{ llama_server_model_dir }}/{{ item.name }}"
@@ -42,11 +59,35 @@
     - ls_model_actual_sha != ''
     - ls_model_actual_sha != item.sha256
 
+# A partial file that is already full-size but fails its checksum can never be
+# resumed (curl -C - gets HTTP 416), so it is deleted and re-downloaded. Short
+# partials are left alone: they are simply resumed.
+- name: Remove corrupt full-size partial model file {{ item.name }}.part
+  ansible.builtin.file:
+    path: "{{ llama_server_model_dir }}/{{ item.name }}.part"
+    state: absent
+  when:
+    - ls_model_part_stat.stat.exists
+    - not ansible_check_mode
+    - ls_model_part_actual_sha != item.sha256
+    - (ls_model_part_stat.stat.size | default(0)) >= item.bytes
+
+- name: Determine whether {{ item.name }}.part is a verified complete download
+  ansible.builtin.set_fact:
+    # A partial whose checksum already matches is a complete, verified
+    # download: it is moved into place below without re-downloading.
+    ls_model_part_good: >-
+      {{ ls_model_part_stat.stat.exists
+         and not ansible_check_mode
+         and ls_model_part_actual_sha != ''
+         and ls_model_part_actual_sha == item.sha256 }}
+
 - name: Determine whether {{ item.name }} needs downloading
   ansible.builtin.set_fact:
     ls_model_need_download: >-
       {{ not (ls_model_stat.stat.exists
-              and (ansible_check_mode or ls_model_actual_sha == item.sha256)) }}
+              and (ansible_check_mode or ls_model_actual_sha == item.sha256))
+         and not ls_model_part_good }}
 
 - name: Download model file {{ item.name }} (resumable)
   ansible.builtin.command:
@@ -94,7 +135,7 @@
       "{{ llama_server_model_dir }}/{{ item.name }}"
   register: ls_model_move
   changed_when: true
-  when: ls_model_download is changed
+  when: ls_model_download is changed or ls_model_part_good
 
 - name: Set ownership and mode on {{ item.name }}
   ansible.builtin.file:

@@ -29,7 +29,8 @@
     llama_server_packages: >-
       {{ ['llama.cpp', 'llama.cpp-services', 'curl', 'ca-certificates']
          + ([llama_server_backend_package] if llama_server_backend != 'cpu' else [])
-         + (['rocm-smi'] if llama_server_backend == 'rocm' else []) }}
+         + (['rocm-smi'] if llama_server_backend == 'rocm' else [])
+         + (['llama.cpp-svelte-ui'] if (llama_server_svelte_ui | default(false) | bool) else []) }}
     llama_server_obsolete_backend_packages:
       - libggml0-backend-hip
       - libggml0-backend-vulkan

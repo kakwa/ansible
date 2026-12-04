@@ -26,7 +26,7 @@ llama_server_backend: cpu
 # per-quant file/bytes/sha256, plus an optional mmproj for vision models) is in
 # vars/models.yml.
 
-llama_server_model: qwen3-4b
+llama_server_model: qwen3-0.6b
 llama_server_quant: Q4_K_M
 
 llama_server_model_dir: /var/lib/llama-server/models
@@ -60,6 +60,19 @@ llama_server_threads: 4
 llama_server_listen_host: 127.0.0.1
 llama_server_listen_port: 24280
 llama_server_endpoint_metrics: true
+
+# ---------------------------------------------------------------------------
+# Web UI (optional)
+# ---------------------------------------------------------------------------
+#
+# Serve the llama.cpp Svelte web UI directly from llama-server (via --path,
+# env LLAMA_ARG_STATIC_PATH), so no separate web server (civetweb / nginx)
+# is needed. When enabled the UI is served at
+# http://<llama_server_listen_host>:<llama_server_listen_port>/ and its API
+# calls hit the same process. The static build comes from the
+# llama.cpp-svelte-ui package, installed automatically when enabled.
+llama_server_svelte_ui: true
+llama_server_svelte_ui_path: /usr/share/llama.cpp-svelte-ui
 
 # ---------------------------------------------------------------------------
 # Thinking / reasoning controls
